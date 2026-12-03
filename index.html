@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GRAND THEFT AUTO VI - Leonida Edition</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body { overflow: hidden; background: #0a0014; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+
+    /* Loading Screen */
+    #loader {
+      position: fixed; inset: 0; z-index: 100;
+      background: linear-gradient(135deg, #1a002b 0%, #ff2a85 50%, #ff9a3c 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 20px; transition: opacity 0.8s ease;
+    }
+    .gta-logo {
+      font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 900; letter-spacing: -2px;
+      text-transform: uppercase; text-shadow: 0 6px 25px rgba(0,0,0,0.6);
+      font-style: italic;
+    }
+    .gta-vi {
+      font-size: clamp(4rem, 12vw, 7rem); font-weight: 900;
+      background: linear-gradient(to bottom, #fff, #ffd1dc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 15px rgba(255, 0, 128, 0.8));
+      margin-top: -15px;
+    }
+    .sub-title { letter-spacing: 6px; font-size: 0.9rem; margin-top: 5px; opacity: 0.9; font-weight: 700; }
+    #start-btn {
+      margin-top: 35px; padding: 14px 42px; font-size: 1.2rem; font-weight: 800;
+      border: none; border-radius: 50px; background: #fff; color: #ff1e7a;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4); cursor: pointer; letter-spacing: 2px;
+      transition: transform 0.2s;
+    }
+    #start-btn:active { transform: scale(0.95); }
+
+    /* HUD */
+    #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
+    .top-right {
+      position: absolute; top: 15px; right: 18px; text-align: right;
+    }
+    .stars { font-size: 1.4rem; letter-spacing: 3px; color: #555; text-shadow: 0 2px 5px #000; }
+    .stars span.active { color: #ffcc00; text-shadow: 0 0 10px #ffaa00; }
+    .money { font-size: 1.6rem; font-weight: 900; color: #39ff14; text-shadow: 0 2px 6px #000; margin-top: 2px; }
+    .weapon { font-size: 0.85rem; color: #ff77bc; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    .bars { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+    .bar { width: 70px; height: 8px; background: rgba(0,0,0,0.6); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
+    .bar-fill { height: 100%; width: 100%; transition: width 0.2s; }
+    #hp-fill { background: #00e676; }
+    #armor-fill { background: #00b0ff; }
+
+    /* Minimap */
+    #minimap-wrap {
+      position: absolute; top: 15px; left: 15px;
+      width: 115px; height: 115px; border-radius: 50%;
+      border: 3px solid #ff2a85; background: rgba(15, 5, 25, 0.85);
+      overflow: hidden; box-shadow: 0 0 15px rgba(255, 42, 133, 0.5);
+    }
+    #minimap { width: 100%; height: 100%; }
+
+    /* Location Banner */
+    #location-banner {
+      position: absolute; bottom: 135px; right: 20px; text-align: right;
+      font-style: italic; opacity: 0.9; text-shadow: 0 2px 8px #000;
+    }
+    #location-banner h3 { font-size: 1.2rem; color: #ff77bc; }
+    #location-banner p { font-size: 0.8rem; color: #ddd; }
+
+    /* Mobile Controls */
+    .controls { position: absolute; inset: 0; pointer-events: none; }
+    #joystick-zone {
+      position: absolute; bottom: 25px; left: 25px;
+      width: 120px; height: 120px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 42, 133, 0.5);
+      pointer-events: auto; touch-action: none;
+    }
+    #joystick-knob {
+      position: absolute; top: 35px; left: 35px;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: radial-gradient(circle, #ff5ca8, #ff1e7a);
+      box-shadow: 0 0 12px #ff1e7a;
+    }
+    .action-btns {
+      position: absolute; bottom: 25px; right: 20px;
+      display: grid; grid-template-columns: repeat(2, 58px); gap: 12px;
+      pointer-events: auto;
+    }
+    .btn {
+      width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4);
+      background: rgba(20, 5, 35, 0.75); color: #fff; font-weight: 800; font-size: 0.75rem;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5); active: scale(0.9);
+    }
+    .btn:active { background: #ff1e7a; border-color: #fff; transform: scale(0.92); }
+    #btn-car { border-color: #00e5ff; color: #00e5ff; }
+    #btn-nitro { border-color: #ffcc00; color: #ffcc00; }
+    #btn-shoot { border-color: #ff2a85; color: #ff2a85; }
+    #toast {
+      position: absolute; top: 140px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.75); border-left: 4px solid #ff2a85;
+      padding: 8px 16px; border-radius: 4px; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loader">
+    <div class="gta-logo">GRAND THEFT AUTO</div>
+    <div class="gta-vi">VI</div>
+    <div class="sub-title">WELCOME TO LEONIDA</div>
+    <button id="start-btn">PLAY STORY MODE</button>
+  </div>
+
+  <!-- Game HUD -->
+  <div id="hud">
+    <div id="minimap-wrap"><canvas id="minimap" width="115" height="115"></canvas></div>
+
+    <div class="top-right">
+      <div class="stars" id="stars">
+        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+      </div>
+      <div class="money" id="money">$25,450</div>
+      <div class="weapon">MICRO SMG • ∞</div>
+      <div class="bars">
+        <div class="bar"><div class="bar-fill" id="hp-fill"></div></div>
+        <div class="bar"><div class="bar-fill" id="armor-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="toast">Press CAR near vehicle to drive!</div>
+
+    <div id="location-banner">
+      <h3>OCEAN DRIVE</h3>
+      <p>VICE BEACH, LEONIDA</p>
+    </div>
+
+    <div class="controls">
+      <div id="joystick-zone"><div id="joystick-knob"></div></div>
+      <div class="action-btns">
+        <div class="btn" id="btn-car">CAR</div>
+        <div class="btn" id="btn-nitro">NITRO</div>
+        <div class="btn" id="btn-shoot">FIRE</div>
+        <div class="btn" id="btn-brake">BRAKE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    let scene, camera, renderer;
+    let player, car, policeCar;
+    let inCar = false;
+    let speed = 0, angle = 0;
+    let joyX = 0, joyY = 0;
+    let wantedLevel = 0, money = 25450;
+    let bullets = [], pedestrians = [], buildings = [];
+    const keys = {};
+
+    const startBtn = document.getElementById('start-btn');
+    startBtn.addEventListener('click', () => {
+      document.getElementById('loader').style.opacity = '0';
+      setTimeout(() => {
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('hud').style.display = 'block';
+        showToast("Use Joystick / WASD to move. Tap CAR near sports car!");
+      }, 700);
+      initGame();
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.style.opacity = '1';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.style.opacity = '0', 3000);
+    }
+
+    function initGame() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1a0629);
+      scene.fog = new THREE.FogExp2(0x2a083d, 0.008);
+
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+      renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      document.body.appendChild(renderer.domElement);
+
+      // Lights (Vice City Sunset Vibe)
+      const ambient = new THREE.AmbientLight(0xff88cc, 0.7);
+      scene.add(ambient);
+      const dirLight = new THREE.DirectionalLight(0xffaa55, 1.1);
+      dirLight.position.set(50, 100, 50);
+      scene.add(dirLight);
+
+      createCity();
+      createPlayer();
+      createSportsCar();
+      createPoliceCar();
+      setupControls();
+      animate();
+    }
+
+    function createCity() {
+      // Ground
+      const groundGeo = new THREE.PlaneGeometry(400, 400);
+      const groundMat = new THREE.MeshLambertMaterial({ color: 0x1c1c24 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      scene.add(ground);
+
+      // Beach Sand Strip
+      const beachGeo = new THREE.PlaneGeometry(80, 400);
+      const beachMat = new THREE.MeshLambertMaterial({ color: 0xd9b382 });
+      const beach = new THREE.Mesh(beachGeo, beachMat);
+      beach.rotation.x = -Math.PI / 2;
+      beach.position.set(110, 0.05, 0);
+      scene.add(beach);
