@@ -7,14 +7,14 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body { overflow: hidden; background: #0a0014; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
-    canvas { display: block; width: 100vw; height: 100vh; }
+    canvas#gameCanvas { display: block; width: 100vw; height: 100vh; }
 
     /* Loading Screen */
     #loader {
       position: fixed; inset: 0; z-index: 100;
       background: linear-gradient(135deg, #1a002b 0%, #ff2a85 50%, #ff9a3c 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; padding: 20px; transition: opacity 0.8s ease;
+      text-align: center; padding: 20px; transition: opacity 0.5s ease;
     }
     .gta-logo {
       font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 900; letter-spacing: -2px;
@@ -30,78 +30,77 @@
     }
     .sub-title { letter-spacing: 6px; font-size: 0.9rem; margin-top: 5px; opacity: 0.9; font-weight: 700; }
     #start-btn {
-      margin-top: 35px; padding: 14px 42px; font-size: 1.2rem; font-weight: 800;
+      margin-top: 35px; padding: 15px 44px; font-size: 1.15rem; font-weight: 800;
       border: none; border-radius: 50px; background: #fff; color: #ff1e7a;
       box-shadow: 0 10px 30px rgba(0,0,0,0.4); cursor: pointer; letter-spacing: 2px;
-      transition: transform 0.2s;
+      touch-action: manipulation;
     }
-    #start-btn:active { transform: scale(0.95); }
+    #start-btn:active { transform: scale(0.95); background: #ffe6f0; }
 
     /* HUD */
     #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
-    .top-right {
-      position: absolute; top: 15px; right: 18px; text-align: right;
-    }
-    .stars { font-size: 1.4rem; letter-spacing: 3px; color: #555; text-shadow: 0 2px 5px #000; }
+    .top-right { position: absolute; top: 15px; right: 18px; text-align: right; }
+    .stars { font-size: 1.4rem; letter-spacing: 3px; color: rgba(255,255,255,0.25); text-shadow: 0 2px 5px #000; }
     .stars span.active { color: #ffcc00; text-shadow: 0 0 10px #ffaa00; }
     .money { font-size: 1.6rem; font-weight: 900; color: #39ff14; text-shadow: 0 2px 6px #000; margin-top: 2px; }
-    .weapon { font-size: 0.85rem; color: #ff77bc; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    .weapon { font-size: 0.8rem; color: #ff77bc; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
     .bars { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
-    .bar { width: 70px; height: 8px; background: rgba(0,0,0,0.6); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
-    .bar-fill { height: 100%; width: 100%; transition: width 0.2s; }
+    .bar { width: 65px; height: 8px; background: rgba(0,0,0,0.6); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.3); }
+    .bar-fill { height: 100%; width: 100%; }
     #hp-fill { background: #00e676; }
     #armor-fill { background: #00b0ff; }
 
     /* Minimap */
     #minimap-wrap {
       position: absolute; top: 15px; left: 15px;
-      width: 115px; height: 115px; border-radius: 50%;
-      border: 3px solid #ff2a85; background: rgba(15, 5, 25, 0.85);
-      overflow: hidden; box-shadow: 0 0 15px rgba(255, 42, 133, 0.5);
+      width: 110px; height: 110px; border-radius: 50%;
+      border: 3px solid #ff2a85; background: rgba(15, 5, 25, 0.9);
+      overflow: hidden; box-shadow: 0 0 15px rgba(255, 42, 133, 0.6);
     }
     #minimap { width: 100%; height: 100%; }
 
     /* Location Banner */
     #location-banner {
-      position: absolute; bottom: 135px; right: 20px; text-align: right;
+      position: absolute; bottom: 150px; right: 18px; text-align: right;
       font-style: italic; opacity: 0.9; text-shadow: 0 2px 8px #000;
     }
-    #location-banner h3 { font-size: 1.2rem; color: #ff77bc; }
-    #location-banner p { font-size: 0.8rem; color: #ddd; }
+    #location-banner h3 { font-size: 1.15rem; color: #ff77bc; }
+    #location-banner p { font-size: 0.75rem; color: #ddd; }
 
     /* Mobile Controls */
     .controls { position: absolute; inset: 0; pointer-events: none; }
     #joystick-zone {
-      position: absolute; bottom: 25px; left: 25px;
-      width: 120px; height: 120px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 42, 133, 0.5);
+      position: absolute; bottom: 25px; left: 20px;
+      width: 115px; height: 115px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12); border: 2px solid rgba(255, 42, 133, 0.6);
       pointer-events: auto; touch-action: none;
     }
     #joystick-knob {
-      position: absolute; top: 35px; left: 35px;
-      width: 46px; height: 46px; border-radius: 50%;
+      position: absolute; top: 33px; left: 33px;
+      width: 45px; height: 45px; border-radius: 50%;
       background: radial-gradient(circle, #ff5ca8, #ff1e7a);
       box-shadow: 0 0 12px #ff1e7a;
     }
     .action-btns {
-      position: absolute; bottom: 25px; right: 20px;
+      position: absolute; bottom: 25px; right: 18px;
       display: grid; grid-template-columns: repeat(2, 58px); gap: 12px;
       pointer-events: auto;
     }
     .btn {
       width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4);
-      background: rgba(20, 5, 35, 0.75); color: #fff; font-weight: 800; font-size: 0.75rem;
+      background: rgba(20, 5, 35, 0.8); color: #fff; font-weight: 800; font-size: 0.75rem;
       display: flex; align-items: center; justify-content: center; text-align: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5); active: scale(0.9);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.6); touch-action: manipulation;
     }
     .btn:active { background: #ff1e7a; border-color: #fff; transform: scale(0.92); }
     #btn-car { border-color: #00e5ff; color: #00e5ff; }
     #btn-nitro { border-color: #ffcc00; color: #ffcc00; }
     #btn-shoot { border-color: #ff2a85; color: #ff2a85; }
     #toast {
-      position: absolute; top: 140px; left: 50%; transform: translateX(-50%);
-      background: rgba(0,0,0,0.75); border-left: 4px solid #ff2a85;
+      position: absolute; top: 135px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.85); border-left: 4px solid #ff2a85;
       padding: 8px 16px; border-radius: 4px; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s;
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -112,12 +111,15 @@
     <div class="gta-logo">GRAND THEFT AUTO</div>
     <div class="gta-vi">VI</div>
     <div class="sub-title">WELCOME TO LEONIDA</div>
-    <button id="start-btn">PLAY STORY MODE</button>
+    <button id="start-btn" onclick="startGame()">PLAY STORY MODE</button>
   </div>
+
+  <!-- Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
 
   <!-- Game HUD -->
   <div id="hud">
-    <div id="minimap-wrap"><canvas id="minimap" width="115" height="115"></canvas></div>
+    <div id="minimap-wrap"><canvas id="minimap" width="110" height="110"></canvas></div>
 
     <div class="top-right">
       <div class="stars" id="stars">
@@ -131,7 +133,7 @@
       </div>
     </div>
 
-    <div id="toast">Press CAR near vehicle to drive!</div>
+    <div id="toast">Tap CAR near sports car to drive!</div>
 
     <div id="location-banner">
       <h3>OCEAN DRIVE</h3>
@@ -149,28 +151,85 @@
     </div>
   </div>
 
-  <!-- Three.js CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    let scene, camera, renderer;
-    let player, car, policeCar;
-    let inCar = false;
-    let speed = 0, angle = 0;
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const miniCanvas = document.getElementById('minimap');
+    const miniCtx = miniCanvas.getContext('2d');
+
+    let started = false;
     let joyX = 0, joyY = 0;
-    let wantedLevel = 0, money = 25450;
-    let bullets = [], pedestrians = [], buildings = [];
+    let inCar = false;
+    let wantedLevel = 0;
+    let money = 25450;
     const keys = {};
 
-    const startBtn = document.getElementById('start-btn');
-    startBtn.addEventListener('click', () => {
-      document.getElementById('loader').style.opacity = '0';
+    const player = { x: 200, y: 200, angle: 0, speed: 3.5 };
+    const car = { x: 280, y: 180, angle: 0, speed: 0, maxSpeed: 9 };
+    const police = { x: -400, y: -400, angle: 0, speed: 5.5 };
+
+    const buildings = [];
+    const palms = [];
+    const npcs = [];
+    const bullets = [];
+    const cashDrops = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function initWorld() {
+      // Generate City Blocks
+      const neonColors = ['#ff2a85', '#00e5ff', '#d500f9', '#ff9100'];
+      for (let gx = -1200; gx <= 600; gx += 320) {
+        for (let gy = -1200; gy <= 1200; gy += 320) {
+          if (Math.abs(gx) < 200 && Math.abs(gy) < 200) continue;
+          buildings.push({
+            x: gx + 40,
+            y: gy + 40,
+            w: 180,
+            h: 180,
+            height3D: 35 + Math.random() * 45,
+            neon: neonColors[Math.floor(Math.random() * neonColors.length)]
+          });
+        }
+      }
+
+      // Palm Trees along Beach
+      for (let y = -1200; y <= 1200; y += 160) {
+        palms.push({ x: 820, y });
+      }
+
+      // Pedestrians
+      for (let i = 0; i < 35; i++) {
+        npcs.push({
+          x: (Math.random() - 0.5) * 1600,
+          y: (Math.random() - 0.5) * 1600,
+          angle: Math.random() * Math.PI * 2,
+          color: `hsl(${Math.random() * 360}, 75%, 60%)`,
+          alive: true
+        });
+      }
+    }
+
+    function startGame() {
+      if (started) return;
+      started = true;
+      const loader = document.getElementById('loader');
+      loader.style.opacity = '0';
       setTimeout(() => {
-        document.getElementById('loader').style.display = 'none';
+        loader.style.display = 'none';
         document.getElementById('hud').style.display = 'block';
-        showToast("Use Joystick / WASD to move. Tap CAR near sports car!");
-      }, 700);
-      initGame();
-    });
+        showToast("Use Joystick to walk. Tap CAR near pink car!");
+      }, 450);
+
+      initWorld();
+      setupControls();
+      requestAnimationFrame(gameLoop);
+    }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -180,44 +239,139 @@
       t._timer = setTimeout(() => t.style.opacity = '0', 3000);
     }
 
-    function initGame() {
-      scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x1a0629);
-      scene.fog = new THREE.FogExp2(0x2a083d, 0.008);
+    function setupControls() {
+      window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+      window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
-      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
-      renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      document.body.appendChild(renderer.domElement);
+      const zone = document.getElementById('joystick-zone');
+      const knob = document.getElementById('joystick-knob');
+      let dragging = false;
 
-      // Lights (Vice City Sunset Vibe)
-      const ambient = new THREE.AmbientLight(0xff88cc, 0.7);
-      scene.add(ambient);
-      const dirLight = new THREE.DirectionalLight(0xffaa55, 1.1);
-      dirLight.position.set(50, 100, 50);
-      scene.add(dirLight);
+      const updateJoy = (cx, cy) => {
+        const rect = zone.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const dx = cx - centerX;
+        const dy = cy - centerY;
+        const dist = Math.min(Math.hypot(dx, dy), 38);
+        const ang = Math.atan2(dy, dx);
+        knob.style.transform = `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist}px)`;
+        joyX = (Math.cos(ang) * dist) / 38;
+        joyY = (Math.sin(ang) * dist) / 38;
+      };
 
-      createCity();
-      createPlayer();
-      createSportsCar();
-      createPoliceCar();
-      setupControls();
-      animate();
+      zone.addEventListener('touchstart', e => {
+        e.preventDefault();
+        dragging = true;
+        updateJoy(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+
+      zone.addEventListener('touchmove', e => {
+        e.preventDefault();
+        if (dragging) updateJoy(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+
+      zone.addEventListener('touchend', () => {
+        dragging = false;
+        joyX = 0;
+        joyY = 0;
+        knob.style.transform = 'translate(0px, 0px)';
+      });
+
+      document.getElementById('btn-car').addEventListener('click', toggleCar);
+      document.getElementById('btn-shoot').addEventListener('click', shoot);
+      document.getElementById('btn-nitro').addEventListener('touchstart', () => keys['shift'] = true);
+      document.getElementById('btn-nitro').addEventListener('touchend', () => keys['shift'] = false);
+      document.getElementById('btn-brake').addEventListener('touchstart', () => keys[' '] = true);
+      document.getElementById('btn-brake').addEventListener('touchend', () => keys[' '] = false);
     }
 
-    function createCity() {
-      // Ground
-      const groundGeo = new THREE.PlaneGeometry(400, 400);
-      const groundMat = new THREE.MeshLambertMaterial({ color: 0x1c1c24 });
-      const ground = new THREE.Mesh(groundGeo, groundMat);
-      ground.rotation.x = -Math.PI / 2;
-      scene.add(ground);
+    function toggleCar() {
+      if (!inCar) {
+        const dist = Math.hypot(player.x - car.x, player.y - car.y);
+        if (dist < 85) {
+          inCar = true;
+          showToast("Driving Cheetah Classic! Watch out for VCPD.");
+        } else {
+          showToast("Walk closer to the pink sports car first!");
+        }
+      } else {
+        inCar = false;
+        player.x = car.x + Math.cos(car.angle + Math.PI / 2) * 45;
+        player.y = car.y + Math.sin(car.angle + Math.PI / 2) * 45;
+        car.speed = 0;
+      }
+    }
 
-      // Beach Sand Strip
-      const beachGeo = new THREE.PlaneGeometry(80, 400);
-      const beachMat = new THREE.MeshLambertMaterial({ color: 0xd9b382 });
-      const beach = new THREE.Mesh(beachGeo, beachMat);
-      beach.rotation.x = -Math.PI / 2;
-      beach.position.set(110, 0.05, 0);
-      scene.add(beach);
+    function shoot() {
+      const src = inCar ? car : player;
+      bullets.push({
+        x: src.x + Math.cos(src.angle) * 25,
+        y: src.y + Math.sin(src.angle) * 25,
+        vx: Math.cos(src.angle) * 16,
+        vy: Math.sin(src.angle) * 16,
+        life: 45
+      });
+      if (wantedLevel < 5 && Math.random() < 0.3) {
+        wantedLevel++;
+        updateStars();
+      }
+    }
+
+    function updateStars() {
+      document.querySelectorAll('#stars span').forEach((s, i) => {
+        s.classList.toggle('active', i < wantedLevel);
+      });
+    }
+
+    function update() {
+      const ix = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0) + joyX;
+      const iy = (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0) + joyY;
+
+      if (inCar) {
+        const throttle = -iy;
+        const steer = ix;
+        const topSpeed = keys['shift'] ? 13.5 : 8.5;
+
+        if (keys[' ']) car.speed *= 0.85;
+        else car.speed += throttle * 0.35;
+
+        car.speed = Math.max(-4, Math.min(topSpeed, car.speed));
+        car.speed *= 0.96;
+
+        if (Math.abs(car.speed) > 0.3) {
+          car.angle += steer * 0.055 * (car.speed > 0 ? 1 : -1);
+        }
+
+        car.x += Math.cos(car.angle) * car.speed;
+        car.y += Math.sin(car.angle) * car.speed;
+      } else {
+        const mag = Math.min(1, Math.hypot(ix, iy));
+        if (mag > 0.1) {
+          player.angle = Math.atan2(iy, ix);
+          player.x += Math.cos(player.angle) * player.speed * mag;
+          player.y += Math.sin(player.angle) * player.speed * mag;
+        }
+      }
+
+      // Bullets
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.life--;
+
+        npcs.forEach(n => {
+          if (n.alive && Math.hypot(b.x - n.x, b.y - n.y) < 18) {
+            n.alive = false;
+            cashDrops.push({ x: n.x, y: n.y, amount: 350 });
+            wantedLevel = Math.min(5, wantedLevel + 1);
+            updateStars();
+          }
+        });
+
+        if (b.life <= 0) bullets.splice(i, 1);
+      }
+
+      // Cash Pickup
+      const activeEntity = inCar ? car : player;
